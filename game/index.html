@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tideledger — a harbour card duel</title>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body { font-family: Georgia, 'Times New Roman', serif; color: #f3e9d2; overflow: hidden;
+    background: radial-gradient(1200px 700px at 50% -10%, #14524a 0%, #0a332e 45%, #052019 100%); height: 100vh; }
+  #table { height: 100vh; display: grid; grid-template-rows: 56px 196px 1fr 252px; padding: 0 22px 10px;
+    background:
+      repeating-linear-gradient(93deg, rgba(255,255,255,.016) 0 3px, transparent 3px 7px),
+      radial-gradient(900px 480px at 50% 46%, rgba(46,140,120,.35), transparent 70%); }
+  header#topbar { display: flex; align-items: center; gap: 18px; border-bottom: 2px solid rgba(216,178,90,.45); }
+  #logo { font-size: 30px; letter-spacing: 3px; color: #eec96f; text-shadow: 0 2px 0 #0008; }
+  #logo small { font-size: 12px; letter-spacing: 2px; color: #bfe3d4; display: block; margin-top: -4px; }
+  .topstat { background: #06231dcc; border: 1px solid #c9a24d88; border-radius: 10px; padding: 5px 14px; text-align: center; }
+  .topstat b { font-size: 21px; color: #ffe9a8; } .topstat span { display: block; font-size: 10px; letter-spacing: 2px; color: #9fd3bf; }
+  header .spacer { flex: 1; }
+  button { font-family: inherit; cursor: pointer; border-radius: 10px; border: 1px solid #c9a24d;
+    background: linear-gradient(#8a6420, #6b4c14); color: #fff3d6; padding: 8px 16px; font-size: 15px; }
+  button:hover { filter: brightness(1.18); } button:disabled { opacity: .45; cursor: default; }
+  .side { display: flex; align-items: center; gap: 18px; }
+  .portrait { width: 104px; text-align: center; flex: none; }
+  .medallion { width: 78px; height: 78px; margin: 0 auto; border-radius: 50%; display: grid; place-items: center;
+    font-size: 40px; border: 3px solid #d8b25a; box-shadow: 0 6px 18px #000a, inset 0 0 24px #0007;
+    background: radial-gradient(circle at 35% 30%, #2e7d6b, #0b3d34 70%); }
+  .portrait .who { font-size: 14px; color: #ffe9a8; margin-top: 5px; line-height: 1.15; }
+  .hullwrap { width: 168px; flex: none; }
+  .hullwrap label { font-size: 11px; letter-spacing: 2px; color: #9fd3bf; }
+  .hullbar { height: 20px; border: 1px solid #c9a24d; border-radius: 10px; background: #04150f; overflow: hidden; position: relative; }
+  .hullfill { height: 100%; transition: width .6s; background: linear-gradient(90deg, #2fae7d, #7fe3a3); }
+  .hullfill.low { background: linear-gradient(90deg, #c0392b, #ff8a5c); }
+  .hullnum { font-size: 22px; color: #fff; } .hullnum small { font-size: 12px; color: #9fd3bf; }
+  .hand { display: flex; gap: 12px; align-items: center; }
+  .card { position: relative; flex: none; border-radius: 12px; color: #1d2b26; cursor: pointer; user-select: none;
+    background: linear-gradient(160deg, #fdf6df, #efdfba 60%, #e2cd96); border: 2px solid #8a6420;
+    box-shadow: 0 8px 16px #0009, inset 0 0 0 4px #fff8e6; transition: transform .18s, box-shadow .18s; }
+  .card .corner { position: absolute; top: 5px; left: 8px; font-weight: bold; line-height: 1; text-align: center; }
+  .card .corner.br { top: auto; left: auto; bottom: 5px; right: 8px; transform: rotate(180deg); }
+  .card .bigsuit { position: absolute; inset: 0; display: grid; place-items: center; opacity: .92; }
+  .card .cname { position: absolute; left: 4px; right: 4px; bottom: 22px; text-align: center; font-size: 11px; font-style: italic; color: #5a4632; }
+  .card .cost { position: absolute; top: 5px; right: 7px; background: #0a4a5e; color: #bfefff; border-radius: 999px;
+    font-size: 11px; padding: 2px 7px; border: 1px solid #7fd4f0; }
+  .foe-card { width: 96px; height: 136px; cursor: default; } .foe-card .corner { font-size: 19px; } .foe-card .bigsuit { font-size: 52px; }
+  .player-card { width: 122px; height: 172px; } .player-card .corner { font-size: 25px; } .player-card .bigsuit { font-size: 68px; }
+  .player-card:hover { transform: translateY(-10px); }
+  .player-card.selected { transform: translateY(-20px); box-shadow: 0 18px 26px #000b, 0 0 0 3px #ffd76a, inset 0 0 0 4px #fff8e6; }
+  .player-card .keyhint { position: absolute; bottom: 4px; left: 8px; font-size: 11px; color: #8a6420; border: 1px solid #8a642088; border-radius: 4px; padding: 0 4px; }
+  #centre { display: grid; grid-template-columns: 330px 1fr 300px; gap: 18px; align-items: stretch; padding: 6px 0; min-height: 0; }
+  .panel { background: #052019d9; border: 1px solid #c9a24d77; border-radius: 14px; padding: 12px 16px; box-shadow: inset 0 0 30px #0008; }
+  .panel h3 { font-size: 12px; letter-spacing: 3px; color: #eec96f; margin-bottom: 8px; }
+  #log p { font-size: 14.5px; line-height: 1.35; color: #d9ecdf; margin-bottom: 7px; }
+  #log p:first-of-type { color: #fff3d6; }
+  #tidebox { text-align: center; display: flex; flex-direction: column; justify-content: center; }
+  #tidelabels { display: flex; justify-content: space-between; font-size: 12px; letter-spacing: 1px; color: #9fd3bf; }
+  #tidegauge { position: relative; height: 34px; margin: 6px 0 4px; border-radius: 17px; border: 2px solid #c9a24d;
+    background: linear-gradient(90deg, #7a2d1e, #0a4a5e 30%, #0e6e8c 50%, #0a4a5e 70%, #7a2d1e); overflow: hidden; }
+  #tidewater { position: absolute; top: 0; bottom: 0; background: repeating-linear-gradient(115deg, #bfefff55 0 8px, #7fd4f033 8px 16px); transition: all .7s; }
+  #tidemarker { position: absolute; top: -2px; width: 8px; height: 38px; background: #ffd76a; border-radius: 4px;
+    box-shadow: 0 0 12px #ffd76a; transition: left .7s; }
+  #tidevalue { font-size: 17px; color: #ffe9a8; }
+  #trickrow { display: flex; align-items: center; justify-content: center; gap: 22px; margin-top: 8px; }
+  .trickslot { width: 84px; height: 118px; } .trickslot .corner { font-size: 17px; } .trickslot .bigsuit { font-size: 44px; }
+  .trickslot.empty { background: #ffffff10; border: 2px dashed #c9a24d66; box-shadow: none; display: grid; place-items: center; color: #9fd3bf; font-size: 12px; text-align: center; }
+  #vs { font-size: 26px; color: #eec96f; font-style: italic; }
+  #tricknote { font-size: 16px; color: #fff3d6; margin-top: 7px; min-height: 20px; }
+  .stamp { display: inline-block; border: 2px solid #eec96f; color: #ffe9a8; border-radius: 8px; padding: 3px 9px;
+    margin: 0 5px 7px 0; font-size: 14px; transform: rotate(-2deg); background: #6b4c1433; }
+  .stamp.dim { opacity: .35; border-style: dashed; }
+  #suitcycle { font-size: 14px; color: #bfe3d4; line-height: 1.5; }
+  #controls { display: flex; flex-direction: column; gap: 9px; width: 190px; flex: none; }
+  #controls button { font-size: 17px; padding: 11px 10px; }
+  #hint { font-size: 13px; color: #9fd3bf; line-height: 1.4; }
+  .overlay { position: fixed; inset: 0; display: grid; place-items: center; background: #02120ecc; z-index: 5; }
+  .overlay[hidden] { display: none; }
+  .sheet { text-align: center; max-width: 860px; padding: 38px 54px; border: 3px double #d8b25a; border-radius: 20px;
+    background: radial-gradient(700px 400px at 50% 0%, #14524a, #06231d 75%); box-shadow: 0 30px 80px #000; }
+  .sheet h1 { font-size: 74px; letter-spacing: 8px; color: #eec96f; text-shadow: 0 4px 0 #0009; }
+  .sheet h2 { font-size: 20px; letter-spacing: 4px; color: #bfe3d4; font-weight: normal; margin-bottom: 16px; }
+  .sheet p { font-size: 18px; line-height: 1.55; color: #eef3df; margin-bottom: 12px; }
+  .sheet .rules { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 26px; text-align: left; font-size: 16px; margin: 16px 0 22px; }
+  .sheet button { font-size: 21px; padding: 13px 34px; }
+  .floater { position: fixed; font-size: 30px; font-weight: bold; color: #ff8a5c; text-shadow: 0 2px 0 #000; z-index: 4;
+    animation: rise 1.2s ease-out forwards; pointer-events: none; }
+  @keyframes rise { to { transform: translateY(-64px); opacity: 0; } }
+  @media (max-width: 980px) { #centre { grid-template-columns: 1fr; } #log, #ledgerpanel { display: none; }
+    .player-card { width: 92px; height: 132px; } .foe-card { width: 72px; height: 104px; } }
+</style>
+</head>
+<body>
+<div id="table">
+  <header id="topbar">
+    <div id="logo">TIDELEDGER<small>A HARBOUR CARD DUEL</small></div>
+    <div class="topstat"><b id="roundnum">1</b><span>ROUND</span></div>
+    <div class="topstat"><b id="trickscore">0 – 0</b><span>TRICKS · YOU–VEY</span></div>
+    <div class="topstat"><b id="deckcount">30</b><span>CARDS IN DECK</span></div>
+    <div class="topstat"><b id="score">0</b><span>SCORE</span></div>
+    <div class="spacer"></div>
+    <button id="soundbtn" type="button">Sound: on</button>
+    <button id="newbtn" type="button">New duel</button>
+  </header>
+
+  <section class="side" id="foeside" aria-label="Opponent">
+    <div class="portrait"><div class="medallion">🧭</div><div class="who">Harbour-Master<br><b>Vey</b></div></div>
+    <div class="hullwrap"><label>HER HULL</label><div class="hullnum"><span id="foehull">30</span><small> / 30</small></div>
+      <div class="hullbar"><div class="hullfill" id="foehullbar" style="width:100%"></div></div></div>
+    <div class="hand" id="foehand" aria-label="Harbour-master's hand, face up"></div>
+  </section>
+
+  <section id="centre">
+    <div class="panel" id="logpanel"><h3>⚓ HARBOUR LOG</h3><div id="log"></div></div>
+    <div class="panel" id="tidebox">
+      <div id="tidelabels"><span>◀ VEY'S QUAY FLOODS AT −6</span><span>THE TIDE GAUGE</span><span>YOUR QUAY FLOODS AT +6 ▶</span></div>
+      <div id="tidegauge"><div id="tidewater"></div><div id="tidemarker"></div></div>
+      <div id="tidevalue">Tide 0 — harbour calm</div>
+      <div id="trickrow"><div id="trickfoe"></div><div id="vs">vs</div><div id="trickplayer"></div></div>
+      <div id="tricknote">Pick a card from your hand to open the trick.</div>
+    </div>
+    <div class="panel" id="ledgerpanel"><h3>✦ LEDGER ENTRIES</h3><div id="stamps"></div>
+      <div id="suitcycle"></div></div>
+  </section>
+
+  <section class="side" id="playerside" aria-label="Player">
+    <div class="portrait"><div class="medallion">⚓</div><div class="who">You, the<br><b>Ledger-Keeper</b></div></div>
+    <div class="hullwrap"><label>YOUR HULL</label><div class="hullnum"><span id="playerhull">32</span><small> / 32</small></div>
+      <div class="hullbar"><div class="hullfill" id="playerhullbar" style="width:100%"></div></div></div>
+    <div class="hand" id="playerhand" aria-label="Your hand"></div>
+    <div id="controls">
+      <button id="playbtn" type="button">Play card ⏎</button>
+      <button id="bailbtn" type="button">Bail (discard)</button>
+      <div id="hint">Click a card, or ← → and 1–5 to choose, Enter to play, B to bail. High cards win tricks but push the tide at your quay.</div>
+    </div>
+  </section>
+</div>
+
+<div class="overlay" id="titleoverlay">
+  <div class="sheet">
+    <h1>TIDELEDGER</h1><h2>A HARBOUR CARD DUEL AGAINST HARBOUR-MASTER VEY</h2>
+    <p>Both ledgers lie open — every hand face up. Win tricks to hole her hull,
+       but every mighty card you play drives the tide against your own quay.</p>
+    <div class="rules">
+      <div>⚓ <b>Win the trick:</b> higher value deals the difference as hull damage.</div>
+      <div>✦ <b>Suit edge:</b> Anchors beat Gales beat Shells beat Lanterns beat Anchors (+3).</div>
+      <div>≋ <b>The tide:</b> each card pushes the gauge by its tide cost. At ±6 that quay floods for 4.</div>
+      <div>◉ <b>Ledger Entry:</b> win 3 tricks in one suit for +5 damage and mend 2 hull.</div>
+      <div>🪣 <b>Bailers:</b> losing with a 2–4 halves damage; or Bail to discard and ease the tide.</div>
+      <div>🏆 <b>Win:</b> sink Vey's hull to 0 before she sinks yours.</div>
+    </div>
+    <button id="startbtn" type="button">Ring the harbour bell — start</button>
+    <p style="margin-top:14px;font-size:14px;color:#9fd3bf">Mouse or keyboard: ← → / 1–5 choose · Enter play · B bail · R new duel</p>
+  </div>
+</div>
+
+<div class="overlay" id="endoverlay" hidden>
+  <div class="sheet">
+    <h1 id="endtitle">VICTORY</h1><h2 id="endsubtitle"></h2>
+    <p id="endstats"></p>
+    <button id="againbtn" type="button">Sail again — new duel</button>
+  </div>
+</div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
